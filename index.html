@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sahabat Belajar AI</title>
+    <meta name="description" content="Sahabat AI: teman belajar anak yang bisa menjawab pertanyaan, menggambar, dan membacakan jawabannya.">
     <!-- Tailwind CSS untuk styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&display=swap');
-        
+
         body {
             font-family: 'Fredoka', sans-serif;
             background-color: #f0f9ff;
@@ -47,15 +48,15 @@
             </div>
             <div>
                 <h1 class="text-xl font-bold text-sky-700">Sahabat AI 🌟</h1>
-                <p class="text-xs text-sky-400 font-medium uppercase tracking-wider">Teman Belajarmu</p>
+                <p id="mode-badge" class="text-xs text-sky-400 font-medium uppercase tracking-wider">Teman Belajarmu</p>
             </div>
         </div>
         <div class="flex gap-2">
-            <button class="p-2 rounded-full bg-orange-100 text-orange-500 hover:bg-orange-200 transition-colors">
-                <i data-lucide="book-open" class="w-5 h-5"></i>
+            <button id="speak-toggle" title="Suara jawaban" class="p-2 rounded-full bg-orange-100 text-orange-500 hover:bg-orange-200 transition-colors">
+                <i data-lucide="volume-2" class="w-5 h-5"></i>
             </button>
-            <button class="p-2 rounded-full bg-sky-100 text-sky-500 hover:bg-sky-200 transition-colors">
-                <i data-lucide="home" class="w-5 h-5"></i>
+            <button id="settings-btn" title="Pengaturan" class="p-2 rounded-full bg-sky-100 text-sky-500 hover:bg-sky-200 transition-colors">
+                <i data-lucide="settings" class="w-5 h-5"></i>
             </button>
         </div>
     </header>
@@ -69,17 +70,20 @@
                 <h2 class="text-2xl font-bold text-sky-800">Halo Teman! 👋</h2>
                 <p class="text-gray-600 mt-2">Aku Sahabat AI. Kamu mau tanya apa hari ini? Aku bisa bantu belajar apa saja!</p>
                 <div class="grid grid-cols-1 gap-2 mt-6">
-                    <button onclick="setQuery('Kenapa langit warnanya biru?')" class="p-3 bg-sky-50 rounded-xl text-sky-700 text-sm hover:bg-sky-100 text-left transition-colors border border-sky-100">
+                    <button data-ask="Kenapa langit warnanya biru?" class="p-3 bg-sky-50 rounded-xl text-sky-700 text-sm hover:bg-sky-100 text-left transition-colors border border-sky-100">
                         "Kenapa langit biru?" ☁️
                     </button>
-                    <button onclick="setQuery('Gambarkan naga lucu makan es krim')" class="p-3 bg-purple-50 rounded-xl text-purple-700 text-sm hover:bg-purple-100 text-left transition-colors border border-purple-100">
+                    <button data-ask="Jelaskan perkalian 7 x 8 dengan cara yang mudah" class="p-3 bg-emerald-50 rounded-xl text-emerald-700 text-sm hover:bg-emerald-100 text-left transition-colors border border-emerald-100">
+                        "Perkalian 7 x 8" ✖️
+                    </button>
+                    <button data-ask="Gambarkan naga lucu makan es krim" class="p-3 bg-purple-50 rounded-xl text-purple-700 text-sm hover:bg-purple-100 text-left transition-colors border border-purple-100">
                         "Gambar naga makan es krim" 🍦
                     </button>
                 </div>
             </div>
         </div>
-        <div id="messages-list" class="space-y-6"></div>
-        <div id="typing-indicator" class="hidden">
+        <div id="messages-list" class="space-y-6 max-w-4xl mx-auto"></div>
+        <div id="typing-indicator" class="hidden max-w-4xl mx-auto">
             <div class="flex justify-start items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-yellow-400 flex items-center justify-center border-2 border-white shadow-sm">
                     <i data-lucide="bot" class="text-white w-6 h-6"></i>
@@ -114,7 +118,7 @@
                     class="w-full py-4 pl-6 pr-12 rounded-full border-2 border-sky-200 focus:outline-none focus:border-sky-400 text-gray-700 font-medium bg-sky-50 transition-all placeholder:text-sky-300"
                     autocomplete="off"
                 >
-                <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-sky-400 hover:text-sky-600">
+                <button type="button" id="mic-btn" title="Bicara" class="absolute right-4 top-1/2 -translate-y-1/2 text-sky-400 hover:text-sky-600">
                     <i data-lucide="mic" class="w-6 h-6"></i>
                 </button>
             </div>
@@ -131,25 +135,95 @@
         </p>
     </footer>
 
-    <!-- Firebase Scripts -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- Settings Dialog -->
+    <div id="settings-modal" class="fixed inset-0 bg-sky-900/40 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md border-4 border-sky-100 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between">
+                <h2 class="text-xl font-bold text-sky-800">Pengaturan</h2>
+                <button id="settings-close" class="p-1 rounded-full text-sky-400 hover:bg-sky-50">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
 
-        // Global State & Config
-        const firebaseConfig = JSON.parse(window.__firebase_config || '{}');
-        const appId = window.__app_id || 'kid-ai-html-v1';
-        const apiKey = ""; // Diset secara otomatis oleh environment
+            <div class="space-y-3">
+                <p class="text-sm font-bold text-gray-700">Cara Sahabat AI menjawab</p>
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+                <label class="flex gap-3 items-start p-3 rounded-2xl border-2 border-sky-100 cursor-pointer hover:bg-sky-50">
+                    <input type="radio" name="provider" value="free" class="mt-1 accent-sky-500">
+                    <span class="text-sm text-gray-700">
+                        <span class="font-bold block">Gratis tanpa kunci</span>
+                        Langsung bisa dipakai. Jawaban dibatasi ±1 pertanyaan setiap 45 detik.
+                    </span>
+                </label>
 
-        let currentUser = null;
-        let localMessages = []; 
+                <label class="flex gap-3 items-start p-3 rounded-2xl border-2 border-sky-100 cursor-pointer hover:bg-sky-50">
+                    <input type="radio" name="provider" value="gemini" class="mt-1 accent-sky-500">
+                    <span class="text-sm text-gray-700">
+                        <span class="font-bold block">Gemini API key (disarankan)</span>
+                        Jawaban cepat, lebih pintar, dan bisa membuat gambar. Kunci gratis dari
+                        <a class="text-sky-600 underline" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+                    </span>
+                </label>
 
-        // UI References
+                <input
+                    id="gemini-key"
+                    type="password"
+                    placeholder="Tempel API key Gemini di sini (AIza...)"
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-sky-200 focus:outline-none focus:border-sky-400 text-sm text-gray-700 bg-sky-50"
+                >
+                <p class="text-[11px] text-gray-500 leading-relaxed">
+                    Kunci hanya disimpan di browser kamu (localStorage) dan dikirim langsung ke Google.
+                    Tidak pernah dikirim ke server lain.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="settings-save" class="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-2xl transition-colors">
+                    Simpan
+                </button>
+                <button id="clear-history" class="w-full py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-2xl text-sm transition-colors">
+                    Hapus riwayat obrolan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ------------------------------------------------------------------
+        // Konfigurasi
+        // ------------------------------------------------------------------
+        const GEMINI_MODEL = 'gemini-2.5-flash';
+        const GEMINI_IMAGE_MODEL = 'imagen-4.0-generate-001';
+        const FREE_TEXT_API = 'https://text.pollinations.ai/openai';
+        const FREE_IMAGE_API = 'https://image.pollinations.ai/prompt/';
+        const HISTORY_KEY = 'sahabat-ai:history';
+        const SETTINGS_KEY = 'sahabat-ai:settings';
+        const MAX_HISTORY = 60;
+        const MAX_CONTEXT = 10;
+
+        const SYSTEM_PROMPT = [
+            'Kamu adalah "Sahabat AI", teman belajar yang ramah untuk anak usia 5-10 tahun di Indonesia.',
+            'Selalu jawab dalam bahasa Indonesia yang sederhana, ceria, dan mudah dipahami anak.',
+            'Gunakan kalimat pendek dan emoji secukupnya.',
+            'Jelaskan dengan analogi atau contoh sehari-hari yang dekat dengan anak.',
+            'Akhiri dengan satu pertanyaan atau ajakan kecil supaya anak makin semangat belajar.',
+            'Jangan pernah membahas topik dewasa, kekerasan, atau hal yang tidak pantas untuk anak.',
+        ].join(' ');
+
+        const IMAGE_INTENT = /\b(gambar|gambarkan|lukis|lukisan|ilustrasi|foto|mewarnai)\b/i;
+
+        // ------------------------------------------------------------------
+        // State
+        // ------------------------------------------------------------------
+        const defaultSettings = { provider: 'free', geminiKey: '', speak: true };
+        let settings = loadSettings();
+        let history = loadHistory();
+        let busy = false;
+        let recognition = null;
+
+        // ------------------------------------------------------------------
+        // Elemen
+        // ------------------------------------------------------------------
         const messagesList = document.getElementById('messages-list');
         const chatForm = document.getElementById('chat-form');
         const userInput = document.getElementById('user-input');
@@ -157,266 +231,493 @@
         const typingIndicator = document.getElementById('typing-indicator');
         const voiceIndicator = document.getElementById('voice-indicator');
         const chatArea = document.getElementById('chat-area');
+        const sendBtn = document.getElementById('send-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const modeBadge = document.getElementById('mode-badge');
+        const settingsModal = document.getElementById('settings-modal');
+        const geminiKeyInput = document.getElementById('gemini-key');
+        const speakToggle = document.getElementById('speak-toggle');
 
         lucide.createIcons();
 
-        // 1. Auth & Sync
-        async function initAuth() {
+        // ------------------------------------------------------------------
+        // Penyimpanan
+        // ------------------------------------------------------------------
+        function loadSettings() {
             try {
-                if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
-                    await signInWithCustomToken(auth, window.__initial_auth_token);
+                return { ...defaultSettings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+            } catch {
+                return { ...defaultSettings };
+            }
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (err) {
+                console.warn('Gagal menyimpan pengaturan:', err);
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+                return Array.isArray(saved) ? saved : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-MAX_HISTORY)));
+            } catch (err) {
+                console.warn('Gagal menyimpan riwayat:', err);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Render
+        // ------------------------------------------------------------------
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+            }[ch]));
+        }
+
+        function formatMessage(text) {
+            return escapeHtml(text)
+                .replace(/^\s*([-*_])\1{2,}\s*$/gm, '<hr class="border-sky-100 my-3">')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/(^|[\s(])\*(\S[^*\n]*?)\*/g, '$1<em>$2</em>')
+                .replace(/`([^`]+)`/g, '<code class="bg-sky-50 px-1 rounded">$1</code>')
+                .replace(/^#{1,6}\s*(.+)$/gm, '<strong>$1</strong>');
+        }
+
+        function renderMessages() {
+            messagesList.innerHTML = history.map((msg) => {
+                const isUser = msg.role === 'user';
+                const avatar = isUser ? 'user' : 'bot';
+                const bubbleClass = isUser
+                    ? 'bg-sky-500 text-white rounded-tr-none'
+                    : msg.error
+                        ? 'bg-amber-50 text-amber-900 rounded-tl-none border border-amber-200'
+                        : 'bg-white text-gray-800 rounded-tl-none border border-sky-100';
+                const image = msg.image
+                    ? `<div class="mb-3 overflow-hidden rounded-xl border-4 border-white shadow-md">
+                           <img src="${escapeHtml(msg.image)}" alt="Gambar buatan Sahabat AI" class="w-full h-auto" loading="lazy">
+                       </div>`
+                    : '';
+                const speakBtn = isUser
+                    ? ''
+                    : `<button data-speak="${escapeHtml(msg.id)}" class="absolute -right-10 top-0 p-2 bg-white rounded-full text-sky-400 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm border border-sky-100" title="Bacakan">
+                           <i data-lucide="volume-2" class="w-4 h-4"></i>
+                       </button>`;
+
+                return `
+                    <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                        <div class="flex gap-3 max-w-[85%] ${isUser ? 'flex-row-reverse' : 'flex-row'}">
+                            <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 border-2 border-white shadow-sm ${isUser ? 'bg-sky-500' : 'bg-yellow-400'}">
+                                <i data-lucide="${avatar}" class="text-white w-6 h-6"></i>
+                            </div>
+                            <div class="p-4 rounded-3xl shadow-sm relative group ${bubbleClass}">
+                                ${image}
+                                <p class="text-sm md:text-base leading-relaxed font-medium whitespace-pre-wrap">${formatMessage(msg.text)}</p>
+                                ${speakBtn}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            welcomeScreen.classList.toggle('hidden', history.length > 0);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+        }
+
+        function pushMessage(message) {
+            history.push({ id: `m${Date.now()}${Math.random().toString(16).slice(2, 6)}`, ts: Date.now(), ...message });
+            if (history.length > MAX_HISTORY) history = history.slice(-MAX_HISTORY);
+            saveHistory();
+            renderMessages();
+        }
+
+        function setBusy(value) {
+            busy = value;
+            sendBtn.disabled = value;
+            userInput.disabled = value;
+            typingIndicator.classList.toggle('hidden', !value);
+            if (value) scrollToBottom();
+        }
+
+        function updateModeBadge() {
+            const usesGemini = settings.provider === 'gemini' && settings.geminiKey;
+            modeBadge.textContent = usesGemini ? 'Gemini • Teman Belajarmu' : 'Mode Gratis • Teman Belajarmu';
+        }
+
+        // ------------------------------------------------------------------
+        // AI
+        // ------------------------------------------------------------------
+        class AIError extends Error {
+            constructor(message, { retryAfter = null, hint = '' } = {}) {
+                super(message);
+                this.retryAfter = retryAfter;
+                this.hint = hint;
+            }
+        }
+
+        function buildContext() {
+            const turns = history
+                .filter((msg) => msg.text && !msg.error)
+                .slice(-MAX_CONTEXT)
+                .map((msg) => ({ role: msg.role === 'user' ? 'user' : 'assistant', content: msg.text }));
+
+            while (turns.length && turns[0].role === 'assistant') turns.shift();
+            return turns;
+        }
+
+        async function askAI() {
+            const context = buildContext();
+            if (settings.provider === 'gemini' && settings.geminiKey) {
+                return askGemini(context);
+            }
+            return askFreeAI(context);
+        }
+
+        async function askGemini(messages) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+                    contents: messages.map((msg) => ({
+                        role: msg.role === 'assistant' ? 'model' : 'user',
+                        parts: [{ text: msg.content }],
+                    })),
+                    generationConfig: { temperature: 0.8, maxOutputTokens: 1024 },
+                }),
+            });
+
+            if (!res.ok) {
+                const body = await res.text();
+                console.error('Gemini error:', res.status, body);
+                if (res.status === 400 || res.status === 403) {
+                    throw new AIError('API key Gemini tidak valid atau belum aktif.', {
+                        hint: 'Buka ⚙️ Pengaturan, tempel ulang API key dari Google AI Studio, lalu Simpan.',
+                    });
+                }
+                if (res.status === 429) {
+                    throw new AIError('Kuota Gemini sedang habis.', {
+                        hint: 'Tunggu sebentar lalu coba lagi, atau ganti ke mode gratis di ⚙️ Pengaturan.',
+                    });
+                }
+                throw new AIError(`Gemini gagal menjawab (kode ${res.status}).`);
+            }
+
+            const data = await res.json();
+            const answer = (data.candidates?.[0]?.content?.parts || [])
+                .map((part) => part.text || '')
+                .join('')
+                .trim();
+
+            if (!answer) throw new AIError('Gemini tidak mengirim jawaban.');
+            return answer;
+        }
+
+        async function askFreeAI(messages) {
+            const res = await fetch(FREE_TEXT_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: 'openai',
+                    messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+                }),
+            });
+
+            if (!res.ok) {
+                let detail = null;
+                try {
+                    detail = await res.json();
+                } catch {
+                    /* body bukan JSON */
+                }
+
+                if (detail?.error?.code === 'FREE_LIMIT') {
+                    const seconds = Number(res.headers.get('retry-after')) || 45;
+                    throw new AIError('Aku sedang istirahat sebentar 😅', {
+                        retryAfter: seconds,
+                        hint: `Coba tanya lagi dalam ${seconds} detik, atau pasang API key Gemini gratis di ⚙️ supaya aku bisa menjawab tanpa jeda.`,
+                    });
+                }
+                console.error('Free AI error:', res.status, detail);
+                throw new AIError(`Aku belum bisa menjawab (kode ${res.status}).`, {
+                    hint: 'Coba lagi beberapa saat, atau pasang API key Gemini di ⚙️ Pengaturan.',
+                });
+            }
+
+            const data = await res.json();
+            const answer = data?.choices?.[0]?.message?.content?.trim();
+            if (!answer) throw new AIError('Aku belum bisa menjawab sekarang.');
+            return answer;
+        }
+
+        async function drawPicture(prompt) {
+            if (settings.provider === 'gemini' && settings.geminiKey) {
+                try {
+                    return await drawWithGemini(prompt);
+                } catch (err) {
+                    console.warn('Imagen gagal, memakai gambar gratis:', err);
+                }
+            }
+            return drawForFree(prompt);
+        }
+
+        function buildImagePrompt(text) {
+            const subject = text
+                .replace(/^(tolong|coba|bisa|bisakah|buatkan|bikin|buat)\s+/gi, '')
+                .replace(/^(gambarkan|gambar|gambarlah|lukiskan|lukis|ilustrasikan|ilustrasi|fotokan|foto|mewarnai)\s+/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return `cute, colorful, bright cartoon illustration for children: ${subject || text}`;
+        }
+
+        async function drawWithGemini(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:predict?key=${encodeURIComponent(settings.geminiKey)}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    instances: [{ prompt: buildImagePrompt(prompt) }],
+                    parameters: { sampleCount: 1 },
+                }),
+            });
+
+            if (!res.ok) throw new Error(`Imagen error ${res.status}`);
+            const data = await res.json();
+            const base64 = data.predictions?.[0]?.bytesBase64Encoded;
+            if (!base64) throw new Error('Imagen tidak mengembalikan gambar.');
+            return `data:image/png;base64,${base64}`;
+        }
+
+        async function drawForFree(prompt) {
+            const seed = Math.floor(Math.random() * 1_000_000);
+            const url = `${FREE_IMAGE_API}${encodeURIComponent(buildImagePrompt(prompt))}?width=768&height=768&nologo=true&seed=${seed}`;
+            await preloadImage(url);
+            return url;
+        }
+
+        function preloadImage(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(url);
+                img.onerror = () => reject(new AIError('Gambar gagal dibuat.'));
+                img.src = url;
+                setTimeout(() => reject(new AIError('Gambar terlalu lama dibuat.')), 60000);
+            });
+        }
+
+        function describeError(err) {
+            if (err instanceof AIError) {
+                const lines = [`${err.message}`];
+                if (err.hint) lines.push(err.hint);
+                return lines.join('\n\n');
+            }
+            return 'Aduh, ada gangguan kecil. Coba tanya lagi ya 🙈';
+        }
+
+        // ------------------------------------------------------------------
+        // Alur obrolan
+        // ------------------------------------------------------------------
+        async function handleSend(rawText) {
+            const text = rawText.trim();
+            if (!text || busy) return;
+
+            userInput.value = '';
+            pushMessage({ role: 'user', text });
+            setBusy(true);
+
+            try {
+                if (IMAGE_INTENT.test(text)) {
+                    const image = await drawPicture(text);
+                    pushMessage({ role: 'bot', text: `Tadaa! Ini gambar untuk "${text}" 🎨`, image });
                 } else {
-                    await signInAnonymously(auth);
+                    const answer = await askAI();
+                    pushMessage({ role: 'bot', text: answer });
+                    speak(answer);
                 }
             } catch (err) {
-                console.error("Auth Error:", err);
+                console.error(err);
+                pushMessage({ role: 'bot', text: describeError(err), error: true });
+            } finally {
+                setBusy(false);
             }
         }
-        initAuth();
 
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                currentUser = user;
-                initChatSync();
-            }
+        chatForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            handleSend(userInput.value);
         });
 
-        function initChatSync() {
-            if (!currentUser) return;
-            const path = `artifacts/${appId}/users/${currentUser.uid}/chat_history`;
-            const chatCol = collection(db, ...path.split('/'));
+        document.querySelectorAll('[data-ask]').forEach((button) => {
+            button.addEventListener('click', () => handleSend(button.dataset.ask));
+        });
 
-            onSnapshot(chatCol, (snapshot) => {
-                const cloudMsgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                const allMsgs = [...cloudMsgs, ...localMessages];
-                
-                const sorted = allMsgs.sort((a, b) => {
-                    const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp || 0);
-                    const timeB = b.timestamp?.toMillis ? b.timestamp.toMillis() : (b.timestamp || 0);
-                    return timeA - timeB;
-                });
-                
-                renderMessages(sorted);
-                if (sorted.length > 0) welcomeScreen.classList.add('hidden');
-                scrollToBottom();
-            }, (error) => {
-                console.error("Firestore sync error:", error);
-            });
+        messagesList.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-speak]');
+            if (!button) return;
+            const message = history.find((item) => item.id === button.dataset.speak);
+            if (message) speak(message.text);
+        });
+
+        // ------------------------------------------------------------------
+        // Suara
+        // ------------------------------------------------------------------
+        function pickIndonesianVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = speechSynthesis.getVoices();
+            return voices.find((voice) => /^id(-|_)/i.test(voice.lang)) || null;
         }
 
-        function renderMessages(msgs) {
-            messagesList.innerHTML = '';
-            msgs.forEach(msg => {
-                const isUser = msg.sender === 'user';
-                const div = document.createElement('div');
-                div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} animate-in fade-in`;
-                
-                div.innerHTML = `
-                    <div class="flex gap-3 max-w-[85%] ${isUser ? 'flex-row-reverse' : 'flex-row'}">
-                        <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 border-2 border-white shadow-sm ${isUser ? 'bg-sky-500' : 'bg-yellow-400'}">
-                            <i data-lucide="${isUser ? 'user' : 'bot'}" class="text-white w-6 h-6"></i>
-                        </div>
-                        <div class="p-4 rounded-3xl shadow-sm relative group ${isUser ? 'bg-sky-500 text-white rounded-tr-none' : 'bg-white text-gray-800 rounded-tl-none border border-sky-100'}">
-                            ${msg.image ? `<div class="mb-3 overflow-hidden rounded-xl border-4 border-white shadow-md"><img src="${msg.image}" class="w-full h-auto"></div>` : ''}
-                            <p class="text-sm md:text-base leading-relaxed font-medium whitespace-pre-wrap">${msg.text}</p>
-                            ${!isUser ? `<button onclick="window.speak('${msg.text.replace(/'/g, "\\'")}')" class="absolute -right-10 top-0 p-2 bg-white rounded-full text-sky-400 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm border border-sky-100"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
-                        </div>
-                    </div>
-                `;
-                messagesList.appendChild(div);
-            });
+        function speak(text) {
+            if (!settings.speak || !('speechSynthesis' in window) || !text) return;
+
+            const clean = text
+                .replace(/[*_`#>]/g, '')
+                .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(clean);
+            const voice = pickIndonesianVoice();
+            if (voice) utterance.voice = voice;
+            utterance.lang = voice ? voice.lang : 'id-ID';
+            utterance.rate = 0.95;
+            utterance.pitch = 1.15;
+
+            utterance.onstart = () => voiceIndicator.classList.remove('hidden');
+            utterance.onend = () => voiceIndicator.classList.add('hidden');
+            utterance.onerror = () => voiceIndicator.classList.add('hidden');
+
+            speechSynthesis.speak(utterance);
+        }
+
+        if ('speechSynthesis' in window) {
+            speechSynthesis.onvoiceschanged = () => pickIndonesianVoice();
+        }
+
+        function updateSpeakToggle() {
+            speakToggle.classList.toggle('bg-orange-100', settings.speak);
+            speakToggle.classList.toggle('text-orange-500', settings.speak);
+            speakToggle.classList.toggle('bg-gray-100', !settings.speak);
+            speakToggle.classList.toggle('text-gray-400', !settings.speak);
+            speakToggle.innerHTML = `<i data-lucide="${settings.speak ? 'volume-2' : 'volume-x'}" class="w-5 h-5"></i>`;
             lucide.createIcons();
         }
 
-        // 2. Chat Actions
-        chatForm.onsubmit = async (e) => {
-            e.preventDefault();
-            const text = userInput.value.trim();
-            if (!text || !currentUser) return;
+        speakToggle.addEventListener('click', () => {
+            settings.speak = !settings.speak;
+            saveSettings();
+            updateSpeakToggle();
+            if (!settings.speak && 'speechSynthesis' in window) speechSynthesis.cancel();
+        });
 
-            userInput.value = '';
-            const path = `artifacts/${appId}/users/${currentUser.uid}/chat_history`;
-            const chatCol = collection(db, ...path.split('/'));
+        // ------------------------------------------------------------------
+        // Mikrofon
+        // ------------------------------------------------------------------
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-            try {
-                await addDoc(chatCol, {
-                    text: text,
-                    sender: 'user',
-                    timestamp: serverTimestamp()
-                });
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
 
-                const lower = text.toLowerCase();
-                if (lower.includes('gambar') || lower.includes('lukis') || lower.includes('foto')) {
-                    generateImage(text);
-                } else {
-                    generateText(text);
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                userInput.value = transcript;
+                handleSend(transcript);
+            };
+            recognition.onend = () => micBtn.classList.remove('text-rose-500', 'animate-pulse');
+            recognition.onerror = () => micBtn.classList.remove('text-rose-500', 'animate-pulse');
+
+            micBtn.addEventListener('click', () => {
+                try {
+                    micBtn.classList.add('text-rose-500', 'animate-pulse');
+                    recognition.start();
+                } catch (err) {
+                    console.warn('Mikrofon tidak bisa dimulai:', err);
+                    micBtn.classList.remove('text-rose-500', 'animate-pulse');
                 }
-            } catch (err) {
-                console.error("Submit error:", err);
-            }
-        };
-
-        async function generateText(prompt) {
-            typingIndicator.classList.remove('hidden');
-            scrollToBottom();
-
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        systemInstruction: { parts: [{ text: "Kamu adalah asisten belajar anak 'Sahabat AI'. Gunakan bahasa Indonesia sederhana, ceria, banyak emoji untuk anak 5-10 tahun." }] }
-                    })
-                });
-                
-                if (!res.ok) throw new Error(`API Gemini Error: ${res.status}`);
-                const data = await res.json();
-                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Wah, aku bingung teman!";
-                
-                const path = `artifacts/${appId}/users/${currentUser.uid}/chat_history`;
-                await addDoc(collection(db, ...path.split('/')), {
-                    text: reply,
-                    sender: 'bot',
-                    timestamp: serverTimestamp()
-                });
-
-                window.speak(reply);
-            } catch (err) {
-                console.error(err);
-            } finally {
-                typingIndicator.classList.add('hidden');
-            }
+            });
+        } else {
+            micBtn.classList.add('hidden');
         }
 
-        async function generateImage(prompt) {
-            typingIndicator.classList.remove('hidden');
-            scrollToBottom();
-
-            try {
-                const cleanPrompt = `Cute colorful bright cartoon illustration for children: ${prompt}`;
-                // Penting: Memastikan API Key tidak kosong dalam request
-                const fetchUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
-                
-                const res = await fetch(fetchUrl, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        instances: [{ prompt: cleanPrompt }],
-                        parameters: { sampleCount: 1 }
-                    })
-                });
-
-                if (!res.ok) {
-                    const errTxt = await res.text();
-                    throw new Error(`Imagen API Error (${res.status}): ${errTxt}`);
-                }
-
-                const data = await res.json();
-                
-                if (!data.predictions || data.predictions.length === 0) {
-                    throw new Error("Respon Imagen tidak berisi data gambar.");
-                }
-
-                const b64 = data.predictions[0].bytesBase64Encoded;
-                
-                if (b64) {
-                    const imgUrl = `data:image/png;base64,${b64}`;
-                    const time = Date.now();
-                    
-                    const localMsg = {
-                        id: `local-${time}`,
-                        text: `Tadaa! Ini gambarmu untuk "${prompt}"! 🎨`,
-                        image: imgUrl,
-                        sender: 'bot',
-                        timestamp: time
-                    };
-                    localMessages.push(localMsg);
-
-                    const path = `artifacts/${appId}/users/${currentUser.uid}/chat_history`;
-                    await addDoc(collection(db, ...path.split('/')), {
-                        text: `Aku sudah melukis "${prompt}" untukmu! 🎨`,
-                        sender: 'bot',
-                        timestamp: serverTimestamp()
-                    });
-
-                    initChatSync(); 
-                } else {
-                    throw new Error("Field bytesBase64Encoded kosong.");
-                }
-            } catch (err) {
-                console.error("Image Gen Error Details:", err);
-                const path = `artifacts/${appId}/users/${currentUser.uid}/chat_history`;
-                await addDoc(collection(db, ...path.split('/')), {
-                    text: "Maaf teman, kuas lukisku sepertinya macet. Bisakah kamu coba minta gambar yang lain? 🖍️",
-                    sender: 'bot',
-                    timestamp: serverTimestamp()
-                });
-            } finally {
-                typingIndicator.classList.add('hidden');
-            }
+        // ------------------------------------------------------------------
+        // Pengaturan
+        // ------------------------------------------------------------------
+        function openSettings() {
+            geminiKeyInput.value = settings.geminiKey || '';
+            document.querySelectorAll('input[name="provider"]').forEach((radio) => {
+                radio.checked = radio.value === settings.provider;
+            });
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
         }
 
-        // 3. Audio Logic
-        window.speak = async (text) => {
-            if (!text) return;
-            voiceIndicator.classList.remove('hidden');
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: `Katakan ceria: ${text}` }] }],
-                        generationConfig: {
-                            responseModalities: ["AUDIO"],
-                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
-                        }
-                    })
-                });
-                
-                if (!res.ok) throw new Error("TTS Error");
-                const data = await res.json();
-                const pcm = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-                if (pcm) playPcm(pcm);
-                else voiceIndicator.classList.add('hidden');
-            } catch (err) {
-                console.error(err);
-                voiceIndicator.classList.add('hidden');
-            }
-        };
-
-        function playPcm(base64Pcm) {
-            try {
-                const binary = atob(base64Pcm);
-                const len = binary.length;
-                const buffer = new ArrayBuffer(44 + len);
-                const view = new DataView(buffer);
-                const sampleRate = 24000;
-
-                const writeString = (offset, s) => { for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i)); };
-                writeString(0, 'RIFF'); view.setUint32(4, 36 + len, true);
-                writeString(8, 'WAVE'); writeString(12, 'fmt ');
-                view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-                view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
-                view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
-                view.setUint16(34, 16, true); writeString(36, 'data');
-                view.setUint32(40, len, true);
-                for (let i = 0; i < len; i++) view.setUint8(44 + i, binary.charCodeAt(i));
-
-                const blob = new Blob([buffer], { type: 'audio/wav' });
-                const audio = new Audio(URL.createObjectURL(blob));
-                audio.onended = () => voiceIndicator.classList.add('hidden');
-                audio.play();
-            } catch (e) {
-                console.error("Audio playback error:", e);
-                voiceIndicator.classList.add('hidden');
-            }
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
         }
 
-        function scrollToBottom() { chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' }); }
-        window.setQuery = (q) => { userInput.value = q; chatForm.dispatchEvent(new Event('submit')); };
+        document.getElementById('settings-btn').addEventListener('click', openSettings);
+        document.getElementById('settings-close').addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (event) => {
+            if (event.target === settingsModal) closeSettings();
+        });
+
+        document.getElementById('settings-save').addEventListener('click', () => {
+            const chosen = document.querySelector('input[name="provider"]:checked');
+            const key = geminiKeyInput.value.trim();
+
+            if (chosen?.value === 'gemini' && !key) {
+                geminiKeyInput.focus();
+                geminiKeyInput.classList.add('border-rose-400');
+                return;
+            }
+
+            geminiKeyInput.classList.remove('border-rose-400');
+            settings.provider = key ? 'gemini' : 'free';
+            settings.geminiKey = key;
+            saveSettings();
+            updateModeBadge();
+            closeSettings();
+        });
+
+        document.getElementById('clear-history').addEventListener('click', () => {
+            history = [];
+            saveHistory();
+            renderMessages();
+            closeSettings();
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeSettings();
+        });
+
+        // ------------------------------------------------------------------
+        // Mulai
+        // ------------------------------------------------------------------
+        updateModeBadge();
+        updateSpeakToggle();
+        renderMessages();
     </script>
 </body>
 </html>
